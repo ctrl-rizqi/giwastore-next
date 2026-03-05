@@ -25,13 +25,12 @@ import {
   IconSearch,
   IconBell,
 } from "@tabler/icons-react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const navData = [
   { icon: IconDashboard, label: "Dashboard", href: "/admin/dashboard" },
-  { icon: IconShoppingBag, label: "Orders", href: "/admin/orders" },
+  { icon: IconShoppingBag, label: "Products", href: "/admin/products" },
   { icon: IconBriefcase, label: "Services", href: "/admin/services" },
   { icon: IconUsers, label: "Customers", href: "/admin/customers" },
   { icon: IconChartBar, label: "Analytics", href: "/admin/analytics" },
@@ -107,6 +106,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
                 height="32"
                 viewBox="0 0 24 24"
                 fill="currentColor"
+                aria-hidden="true"
               >
                 <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z" />
               </svg>
