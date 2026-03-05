@@ -17,49 +17,19 @@ import {
 } from "@mantine/core";
 import { IconAlertCircle, IconPlus, IconTrash } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
+import { productInputSchema } from "@/lib/validations/product";
+import type {
+  ProductApiErrorResponse,
+  ProductFormInitialVariant,
+  ProductFormProps,
+  ProductFormValue,
+  ProductFormVariantValue,
+  ProductValidationIssue,
+} from "@/types/product-form";
 
-type ProductKind = "digital" | "physical";
+type FormFieldErrorMap = Record<string, string>;
 
-type VariantFormValue = {
-  key: string;
-  sku: string;
-  model: string;
-  type: string;
-  priceInCents: string;
-  stock: string;
-};
-
-type ProductFormValue = {
-  name: string;
-  slug: string;
-  description: string;
-  productKind: ProductKind;
-  isPublished: boolean;
-  variants: VariantFormValue[];
-};
-
-type InitialVariant = {
-  sku: string;
-  model: string;
-  type: string;
-  priceInCents: number;
-  stock: number;
-};
-
-type ProductFormProps = {
-  mode: "create" | "edit";
-  productId?: number;
-  initialValue?: {
-    name: string;
-    slug: string;
-    description: string | null;
-    productKind: ProductKind;
-    isPublished: number;
-    variants: InitialVariant[];
-  };
-};
-
-function buildVariant(variant?: InitialVariant): VariantFormValue {
+function buildVariant(variant?: ProductFormInitialVariant): ProductFormVariantValue {
   return {
     key: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
     sku: variant?.sku ?? "",
@@ -77,6 +47,20 @@ function slugify(value: string): string {
     .replace(/[^a-z0-9\s-]/g, "")
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-");
+}
+
+function mapIssuesToFieldErrors(issues: ProductValidationIssue[]): FormFieldErrorMap {
+  const nextErrors: FormFieldErrorMap = {};
+
+  for (const issue of issues) {
+    if (!issue.path || nextErrors[issue.path]) {
+      continue;
+    }
+
+    nextErrors[issue.path] = issue.message;
+  }
+
+  return nextErrors;
 }
 
 export function ProductForm({
@@ -99,15 +83,51 @@ export function ProductForm({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FormFieldErrorMap>({});
 
   const title = mode === "create" ? "Tambah Produk Baru" : "Edit Produk";
   const submitLabel = mode === "create" ? "Simpan Produk" : "Simpan Perubahan";
 
+  const setFormError = (message: string, issues?: ProductValidationIssue[]) => {
+    setErrorMessage(message);
+    setFieldErrors(issues ? mapIssuesToFieldErrors(issues) : {});
+  };
+
+  const clearFieldError = (path: string) => {
+    setFieldErrors((current) => {
+      if (!current[path]) {
+        return current;
+      }
+
+      const next = { ...current };
+      delete next[path];
+      return next;
+    });
+  };
+
+  const clearVariantErrors = () => {
+    setFieldErrors((current) => {
+      const next: FormFieldErrorMap = {};
+
+      for (const [path, message] of Object.entries(current)) {
+        if (path.startsWith("variants.")) {
+          continue;
+        }
+
+        next[path] = message;
+      }
+
+      return next;
+    });
+  };
+
   const updateVariant = (
     key: string,
-    field: keyof Omit<VariantFormValue, "key">,
+    field: keyof Omit<ProductFormVariantValue, "key">,
     value: string,
   ) => {
+    clearFieldError("variants");
+
     setForm((current) => ({
       ...current,
       variants: current.variants.map((variant) =>
@@ -122,6 +142,9 @@ export function ProductForm({
   };
 
   const removeVariant = (key: string) => {
+    clearFieldError("variants");
+    clearVariantErrors();
+
     setForm((current) => {
       if (current.variants.length <= 1) {
         return current;
@@ -134,9 +157,10 @@ export function ProductForm({
     });
   };
 
-  const onSubmit: React.SubmitEventHandler<HTMLFormElement> = async (event) => {
+  const onSubmit: React.FormEventHandler<HTMLFormElement> = async (event) => {
     event.preventDefault();
     setErrorMessage(null);
+    setFieldErrors({});
     setIsSubmitting(true);
 
     const endpoint =
@@ -160,27 +184,42 @@ export function ProductForm({
       })),
     };
 
-    const response = await fetch(endpoint, {
-      method,
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
+    const validationResult = productInputSchema.safeParse(payload);
 
-    const result = await response
-      .json()
-      .catch(() => ({ message: "Terjadi kesalahan." }));
+    if (!validationResult.success) {
+      const issues = validationResult.error.issues.map((issue) => ({
+        path: issue.path.length ? issue.path.join(".") : "_form",
+        message: issue.message,
+      }));
 
-    setIsSubmitting(false);
-
-    if (!response.ok) {
-      setErrorMessage(result.message ?? "Gagal menyimpan produk.");
+      setFormError("Mohon periksa kembali input yang ditandai.", issues);
+      setIsSubmitting(false);
       return;
     }
 
-    router.push("/admin/products");
-    router.refresh();
+    try {
+      const response = await fetch(endpoint, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(validationResult.data),
+      });
+
+      const result: ProductApiErrorResponse = await response
+        .json()
+        .catch(() => ({ message: "Terjadi kesalahan." }));
+
+      if (!response.ok) {
+        setFormError(result.message ?? "Gagal menyimpan produk.", result.issues);
+        return;
+      }
+
+      router.push("/admin/products");
+      router.refresh();
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -207,6 +246,8 @@ export function ProductForm({
               value={form.name}
               onChange={(event) => {
                 const nextName = event.currentTarget.value;
+                clearFieldError("name");
+                clearFieldError("_form");
 
                 setForm((current) => ({
                   ...current,
@@ -221,6 +262,8 @@ export function ProductForm({
                   }));
                 }
               }}
+              error={fieldErrors["name"]}
+              disabled={isSubmitting}
               required
             />
 
@@ -230,12 +273,16 @@ export function ProductForm({
               value={form.slug}
               onChange={(event) => {
                 const nextSlug = event.currentTarget.value;
+                clearFieldError("slug");
+                clearFieldError("_form");
 
                 setForm((current) => ({
                   ...current,
                   slug: nextSlug,
                 }));
               }}
+              error={fieldErrors["slug"]}
+              disabled={isSubmitting}
               required
             />
 
@@ -247,12 +294,16 @@ export function ProductForm({
               value={form.description}
               onChange={(event) => {
                 const nextDescription = event.currentTarget.value;
+                clearFieldError("description");
+                clearFieldError("_form");
 
                 setForm((current) => ({
                   ...current,
                   description: nextDescription,
                 }));
               }}
+              error={fieldErrors["description"]}
+              disabled={isSubmitting}
             />
 
             <Group grow align="start">
@@ -268,11 +319,16 @@ export function ProductForm({
                     return;
                   }
 
+                  clearFieldError("productKind");
+                  clearFieldError("_form");
+
                   setForm((current) => ({
                     ...current,
-                    productKind: value as ProductKind,
+                    productKind: value as ProductFormValue["productKind"],
                   }));
                 }}
+                error={fieldErrors["productKind"]}
+                disabled={isSubmitting}
                 required
               />
 
@@ -281,17 +337,24 @@ export function ProductForm({
                 checked={form.isPublished}
                 onChange={(event) => {
                   const isPublished = event.currentTarget.checked;
+                  clearFieldError("isPublished");
 
                   setForm((current) => ({
                     ...current,
                     isPublished,
                   }));
                 }}
+                disabled={isSubmitting}
                 mt={30}
               />
             </Group>
 
             <Divider label="Varian Produk" labelPosition="left" />
+            {fieldErrors["variants"] ? (
+              <Text c="red" size="sm">
+                {fieldErrors["variants"]}
+              </Text>
+            ) : null}
 
             {form.variants.map((variant, index) => (
               <Card key={variant.key} withBorder radius="md" p="md">
@@ -305,7 +368,7 @@ export function ProductForm({
                       variant="light"
                       leftSection={<IconTrash size={14} />}
                       onClick={() => removeVariant(variant.key)}
-                      disabled={form.variants.length <= 1}>
+                      disabled={isSubmitting || form.variants.length <= 1}>
                       Hapus
                     </Button>
                   </Group>
@@ -314,37 +377,37 @@ export function ProductForm({
                     <TextInput
                       label="SKU"
                       value={variant.sku}
-                      onChange={(event) =>
-                        updateVariant(
-                          variant.key,
-                          "sku",
-                          event.currentTarget.value,
-                        )
-                      }
+                      onChange={(event) => {
+                        clearFieldError(`variants.${index}.sku`);
+                        clearFieldError("_form");
+                        updateVariant(variant.key, "sku", event.currentTarget.value);
+                      }}
+                      error={fieldErrors[`variants.${index}.sku`]}
+                      disabled={isSubmitting}
                       required
                     />
                     <TextInput
                       label="Model"
                       value={variant.model}
-                      onChange={(event) =>
-                        updateVariant(
-                          variant.key,
-                          "model",
-                          event.currentTarget.value,
-                        )
-                      }
+                      onChange={(event) => {
+                        clearFieldError(`variants.${index}.model`);
+                        clearFieldError("_form");
+                        updateVariant(variant.key, "model", event.currentTarget.value);
+                      }}
+                      error={fieldErrors[`variants.${index}.model`]}
+                      disabled={isSubmitting}
                       required
                     />
                     <TextInput
                       label="Type"
                       value={variant.type}
-                      onChange={(event) =>
-                        updateVariant(
-                          variant.key,
-                          "type",
-                          event.currentTarget.value,
-                        )
-                      }
+                      onChange={(event) => {
+                        clearFieldError(`variants.${index}.type`);
+                        clearFieldError("_form");
+                        updateVariant(variant.key, "type", event.currentTarget.value);
+                      }}
+                      error={fieldErrors[`variants.${index}.type`]}
+                      disabled={isSubmitting}
                       required
                     />
                   </Group>
@@ -355,13 +418,13 @@ export function ProductForm({
                       type="number"
                       min={0}
                       value={variant.priceInCents}
-                      onChange={(event) =>
-                        updateVariant(
-                          variant.key,
-                          "priceInCents",
-                          event.currentTarget.value,
-                        )
-                      }
+                      onChange={(event) => {
+                        clearFieldError(`variants.${index}.priceInCents`);
+                        clearFieldError("_form");
+                        updateVariant(variant.key, "priceInCents", event.currentTarget.value);
+                      }}
+                      error={fieldErrors[`variants.${index}.priceInCents`]}
+                      disabled={isSubmitting}
                       required
                     />
                     <TextInput
@@ -369,13 +432,13 @@ export function ProductForm({
                       type="number"
                       min={0}
                       value={variant.stock}
-                      onChange={(event) =>
-                        updateVariant(
-                          variant.key,
-                          "stock",
-                          event.currentTarget.value,
-                        )
-                      }
+                      onChange={(event) => {
+                        clearFieldError(`variants.${index}.stock`);
+                        clearFieldError("_form");
+                        updateVariant(variant.key, "stock", event.currentTarget.value);
+                      }}
+                      error={fieldErrors[`variants.${index}.stock`]}
+                      disabled={isSubmitting}
                       required
                     />
                   </Group>
@@ -387,12 +450,15 @@ export function ProductForm({
               type="button"
               variant="light"
               leftSection={<IconPlus size={16} />}
-              onClick={() =>
+              onClick={() => {
+                clearFieldError("variants");
+                clearVariantErrors();
                 setForm((current) => ({
                   ...current,
                   variants: [...current.variants, buildVariant()],
-                }))
-              }>
+                }));
+              }}
+              disabled={isSubmitting}>
               Tambah Varian
             </Button>
 
@@ -400,10 +466,11 @@ export function ProductForm({
               <Button
                 type="button"
                 variant="default"
-                onClick={() => router.push("/admin/products")}>
+                onClick={() => router.push("/admin/products")}
+                disabled={isSubmitting}>
                 Batal
               </Button>
-              <Button type="submit" loading={isSubmitting}>
+              <Button type="submit" loading={isSubmitting} disabled={isSubmitting}>
                 {submitLabel}
               </Button>
             </Group>

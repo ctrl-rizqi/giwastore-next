@@ -4,23 +4,50 @@ import { authOptions } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { products, productVariants } from "@/lib/db/schema";
 import { productInputSchema } from "@/lib/validations/product";
+import type { ProductValidationIssue } from "@/types/product-form";
 
 function unauthorizedResponse() {
   return NextResponse.json({ message: "Akses ditolak." }, { status: 403 });
 }
 
-function dbErrorMessage(error: unknown): string {
+function mapValidationIssues(
+  issues: Array<{ path: Array<PropertyKey>; message: string }>,
+): ProductValidationIssue[] {
+  return issues.map((issue) => ({
+    path: issue.path.length ? issue.path.map(String).join(".") : "_form",
+    message: issue.message,
+  }));
+}
+
+function dbErrorResponse(error: unknown): {
+  message: string;
+  issues?: ProductValidationIssue[];
+} {
   if (typeof error !== "object" || error === null) {
-    return "Terjadi kesalahan saat menyimpan produk.";
+    return { message: "Terjadi kesalahan saat menyimpan produk." };
   }
 
-  const dbError = error as { code?: string };
+  const dbError = error as { code?: string; detail?: string };
 
   if (dbError.code === "23505") {
-    return "Slug atau SKU sudah digunakan.";
+    if (dbError.detail?.includes("(slug)")) {
+      return {
+        message: "Slug sudah digunakan. Gunakan slug lain.",
+        issues: [{ path: "slug", message: "Slug sudah digunakan." }],
+      };
+    }
+
+    if (dbError.detail?.includes("(sku)")) {
+      return {
+        message: "SKU sudah digunakan. Ubah SKU varian.",
+        issues: [{ path: "variants", message: "Ada SKU varian yang sudah digunakan." }],
+      };
+    }
+
+    return { message: "Slug atau SKU sudah digunakan." };
   }
 
-  return "Terjadi kesalahan saat menyimpan produk.";
+  return { message: "Terjadi kesalahan saat menyimpan produk." };
 }
 
 export async function POST(request: Request) {
@@ -37,7 +64,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         message: "Input produk tidak valid.",
-        errors: parsed.error.flatten(),
+        issues: mapValidationIssues(parsed.error.issues),
       },
       { status: 400 },
     );
@@ -75,9 +102,11 @@ export async function POST(request: Request) {
       product: createdProduct,
     });
   } catch (error) {
+    const errorResponse = dbErrorResponse(error);
+
     return NextResponse.json(
       {
-        message: dbErrorMessage(error),
+        ...errorResponse,
       },
       { status: 400 },
     );
