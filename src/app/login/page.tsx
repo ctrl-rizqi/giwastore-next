@@ -21,16 +21,16 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  const onSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
+  const onSubmit: React.FormEventHandler<HTMLFormElement> = async (event) => {
     event.preventDefault();
     setErrorMessage(null);
     setIsSubmitting(true);
+    const callbackUrl = new URLSearchParams(window.location.search).get("callbackUrl") ?? "/profile";
 
     const result = await signIn("credentials", {
       email,
       password,
-      callbackUrl: "/profile",
+      callbackUrl,
       redirect: false,
     });
 
@@ -41,7 +41,7 @@ export default function LoginPage() {
       return;
     }
 
-    router.push(result?.url ?? "/profile");
+    router.push(result?.url ?? callbackUrl);
     router.refresh();
   };
 

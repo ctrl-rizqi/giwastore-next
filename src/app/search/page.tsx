@@ -133,12 +133,14 @@ function SearchResults() {
       >
         <Container size="xl">
           <Group justify="space-between">
-            <Group gap={8} component={Link} href="/" style={{ textDecoration: "none" }}>
+            <Link href="/" style={{ textDecoration: "none" }}>
+              <Group gap={8}>
               <Box bg="red" w={24} h={24} style={{ borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>
                 <Box w={12} h={12} bg="white" style={{ borderRadius: "2px" }} />
               </Box>
               <Text fw={700} fz="xl" c="red.7" visibleFrom="xs">digimarket</Text>
-            </Group>
+              </Group>
+            </Link>
 
             <Group
               gap={0}
@@ -260,8 +262,8 @@ function SearchResults() {
             </Box>
 
             <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="xl" verticalSpacing={40}>
-              {products.map((product, index) => (
-                <Box key={index} style={{ cursor: "pointer" }}>
+              {products.map((product) => (
+                <Box key={product.title} style={{ cursor: "pointer" }}>
                   <Card p={0} radius="lg" mb="sm" pos="relative" style={{ overflow: "hidden" }}>
                     <Image src={product.image} height={200} alt={product.title} />
                     <ActionIcon pos="absolute" top={12} right={12} variant="transparent" color="white" style={{ filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.3))" }}>

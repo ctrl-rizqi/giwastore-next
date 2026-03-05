@@ -16,6 +16,8 @@ import {
   Divider,
 } from "@mantine/core";
 import { IconPencil } from "@tabler/icons-react";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
 import { CustomerLayout } from "@/components/layout/customer-layout";
 
 const lastTransactions = [
@@ -43,6 +45,11 @@ const lastTransactions = [
 ];
 
 export default function ProfilePage() {
+  const { data: session } = useSession();
+  const userName = session?.user?.name ?? "User";
+  const userEmail = session?.user?.email ?? "-";
+  const userRole = session?.user?.role ?? "customer";
+
   return (
     <CustomerLayout>
       <Stack gap={40}>
@@ -79,10 +86,10 @@ export default function ProfilePage() {
             </Box>
             <Stack gap={0}>
               <Title order={2} fw={700} style={{ color: "#111827" }}>
-                Alex Graham
+                {userName}
               </Title>
               <Text c="dimmed" size="lg">
-                alex.graham@example.com
+                {userEmail}
               </Text>
             </Stack>
           </Group>
@@ -100,6 +107,15 @@ export default function ProfilePage() {
           >
             Edit Profil
           </Button>
+        </Group>
+
+        <Group gap="sm">
+          <Badge color={userRole === "admin" ? "red" : "blue"}>{userRole}</Badge>
+          {userRole === "admin" ? (
+            <Anchor component={Link} href="/admin/dashboard" fw={600}>
+              Buka Dashboard Admin
+            </Anchor>
+          ) : null}
         </Group>
 
         <Divider color="#F3F4F6" />
