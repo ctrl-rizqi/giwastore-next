@@ -16,8 +16,14 @@ import {
   Text,
   Title,
   UnstyledButton,
+  Modal,
+  Stack,
+  ThemeIcon,
   rem,
+  TextInput,
+  Badge,
 } from "@mantine/core";
+import { useDisclosure } from "@mantine/hooks";
 import {
   IconAdjustmentsHorizontal,
   IconBrandInstagram,
@@ -37,8 +43,16 @@ import {
   IconStarFilled,
   IconUserCircle,
   IconWorld,
+  IconLogin,
+  IconUserPlus,
+  IconUser,
+  IconLayoutDashboard,
 } from "@tabler/icons-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
+// --- Data ---
 const categories = [
   { label: "Semua", icon: IconGridDots, active: true },
   { label: "Web Dev", icon: IconCode },
@@ -103,99 +117,247 @@ const products = [
     image:
       "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?q=80&w=1681&auto=format&fit=crop",
   },
-  {
-    title: "Social Media Manager Bulanan",
-    rating: "4.9",
-    category: "Digital Marketing",
-    estimation: "Durasi 30 hari",
-    price: "Rp 1.500.000",
-    unit: "/bulan",
-    image:
-      "https://images.unsplash.com/photo-1611162617474-5b21e879e113?q=80&w=1548&auto=format&fit=crop",
-  },
-  {
-    title: "Admin Dashboard Template",
-    rating: "4.8",
-    category: "HTML/React • Templates",
-    estimation: "Instant Download",
-    price: "Rp 150.000",
-    unit: "/lisensi",
-    image:
-      "https://images.unsplash.com/photo-1551288049-bbbda536339a?q=80&w=1470&auto=format&fit=crop",
-  },
-  {
-    title: "Ilustrasi Karakter Custom",
-    rating: "5.0",
-    category: "Design • Illustration",
-    estimation: "Estimasi 5 hari",
-    price: "Rp 300.000",
-    unit: "/karakter",
-    image:
-      "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1528&auto=format&fit=crop",
-  },
-  {
-    title: "SEO Audit Website Lengkap",
-    rating: "4.7",
-    category: "SEO Services",
-    estimation: "Estimasi 4 hari",
-    price: "Rp 500.000",
-    unit: "/audit",
-    image:
-      "https://images.unsplash.com/photo-1571721795195-a2ca2d3370a9?q=80&w=1529&auto=format&fit=crop",
-  },
-  {
-    title: "Setup Google Cloud Platform",
-    rating: "5.0",
-    category: "IT Infrastructure",
-    estimation: "Estimasi 2 hari",
-    price: "Rp 1.200.000",
-    unit: "/setup",
-    image:
-      "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=1472&auto=format&fit=crop",
-  },
 ];
 
+// --- Sub-components ---
+
+function Logo() {
+  return (
+    <Group gap={8} style={{ textDecoration: "none" }}>
+      <Box
+        bg="red"
+        w={24}
+        h={24}
+        style={{
+          borderRadius: "50%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}>
+        <Box w={12} h={12} bg="white" style={{ borderRadius: "2px" }} />
+      </Box>
+      <Text fw={700} fz="xl" c="red.7" style={{ letterSpacing: "-0.5px" }}>
+        digimarket
+      </Text>
+    </Group>
+  );
+}
+
+function AccountModal({
+  opened,
+  onClose,
+}: {
+  opened: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title={<Text fw={700}>Menu Akun</Text>}
+      centered
+      radius="md"
+      padding="lg">
+      <Stack gap="xs">
+        <UnstyledButton
+          component={Link}
+          href="/login"
+          p="md"
+          style={{
+            borderRadius: rem(8),
+            transition: "background-color 0.2s ease",
+          }}
+          className="hover:bg-gray-50">
+          <Group gap="md">
+            <ThemeIcon color="red" variant="light" radius="md" size="lg">
+              <IconLogin size={20} stroke={1.5} />
+            </ThemeIcon>
+            <div>
+              <Text fw={600} size="sm">
+                Masuk
+              </Text>
+              <Text size="xs" c="dimmed">
+                Masuk ke akun Anda
+              </Text>
+            </div>
+          </Group>
+        </UnstyledButton>
+
+        <UnstyledButton
+          component={Link}
+          href="/register"
+          p="md"
+          style={{
+            borderRadius: rem(8),
+            transition: "background-color 0.2s ease",
+          }}
+          className="hover:bg-gray-50">
+          <Group gap="md">
+            <ThemeIcon color="blue" variant="light" radius="md" size="lg">
+              <IconUserPlus size={20} stroke={1.5} />
+            </ThemeIcon>
+            <div>
+              <Text fw={600} size="sm">
+                Daftar
+              </Text>
+              <Text size="xs" c="dimmed">
+                Buat akun baru
+              </Text>
+            </div>
+          </Group>
+        </UnstyledButton>
+
+        <Divider my="xs" label="Akses Cepat" labelPosition="center" />
+
+        <UnstyledButton
+          component={Link}
+          href="/profile"
+          p="md"
+          style={{
+            borderRadius: rem(8),
+            transition: "background-color 0.2s ease",
+          }}
+          className="hover:bg-gray-50">
+          <Group gap="md">
+            <ThemeIcon color="gray" variant="light" radius="md" size="lg">
+              <IconUser size={20} stroke={1.5} />
+            </ThemeIcon>
+            <Text fw={500} size="sm">
+              Profil Saya
+            </Text>
+          </Group>
+        </UnstyledButton>
+
+        <UnstyledButton
+          component={Link}
+          href="/admin/dashboard"
+          p="md"
+          style={{
+            borderRadius: rem(8),
+            transition: "background-color 0.2s ease",
+          }}
+          className="hover:bg-gray-50">
+          <Group gap="md">
+            <ThemeIcon color="teal" variant="light" radius="md" size="lg">
+              <IconLayoutDashboard size={20} stroke={1.5} />
+            </ThemeIcon>
+            <Text fw={500} size="sm">
+              Admin Dashboard
+            </Text>
+          </Group>
+        </UnstyledButton>
+      </Stack>
+    </Modal>
+  );
+}
+
+function SearchModal({
+  opened,
+  onClose,
+}: {
+  opened: boolean;
+  onClose: () => void;
+}) {
+  const [query, setQuery] = useState("");
+  const router = useRouter();
+
+  const handleSearch = (val?: string) => {
+    const finalQuery = val || query;
+    if (finalQuery.trim()) {
+      router.push(`/search?q=${encodeURIComponent(finalQuery)}`);
+      onClose();
+    }
+  };
+
+  return (
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      withCloseButton={false}
+      size="lg"
+      radius="md"
+      padding={0}
+      styles={{
+        content: { overflow: "hidden" },
+      }}>
+      <Box p="md" bg="gray.0">
+        <Group gap="xs">
+          <IconSearch size={20} color="gray" />
+          <TextInput
+            placeholder="Cari layanan digital (misal: Web Development)"
+            variant="unstyled"
+            size="md"
+            style={{ flex: 1 }}
+            value={query}
+            onChange={(e) => setQuery(e.currentTarget.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+            autoFocus
+          />
+          <Button color="red" radius="xl" onClick={() => handleSearch()}>
+            Cari
+          </Button>
+        </Group>
+      </Box>
+      <Box p="lg">
+        <Text
+          size="xs"
+          fw={700}
+          c="dimmed"
+          mb="md"
+          style={{ letterSpacing: rem(1) }}>
+          PENCARIAN POPULER
+        </Text>
+        <Group gap="xs">
+          {[
+            "Web Development",
+            "UI/UX Design",
+            "Logo Design",
+            "Mobile App",
+            "SEO",
+          ].map((item) => (
+            <Badge
+              key={item}
+              variant="light"
+              color="gray"
+              size="lg"
+              radius="sm"
+              style={{ cursor: "pointer" }}
+              onClick={() => handleSearch(item)}>
+              {item}
+            </Badge>
+          ))}
+        </Group>
+      </Box>
+    </Modal>
+  );
+}
+
 export default function Home() {
+  const [modalOpened, { open: openModal, close: closeModal }] =
+    useDisclosure(false);
+  const [searchOpened, { open: openSearch, close: closeSearch }] =
+    useDisclosure(false);
+
   return (
     <Box bg="white" className="min-h-screen">
+      <AccountModal opened={modalOpened} onClose={closeModal} />
+      <SearchModal opened={searchOpened} onClose={closeSearch} />
+
       {/* Navbar */}
       <Box
         component="nav"
         py="md"
-        style={{ borderBottom: `${rem(1)} solid #eee` }}>
+        pos="sticky"
+        top={0}
+        bg="white"
+        style={{ borderBottom: `${rem(1)} solid #eee`, zIndex: 100 }}>
         <Container size="xl">
           <Group justify="space-between">
-            {/* Logo */}
-            <Group gap={8}>
-              <Box
-                bg="red"
-                w={24}
-                h={24}
-                style={{
-                  borderRadius: "50%",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyItems: "center",
-                }}>
-                <Box
-                  w={12}
-                  h={12}
-                  bg="white"
-                  m="auto"
-                  style={{ borderRadius: "2px" }}
-                />
-              </Box>
-              <Text
-                fw={700}
-                fz="xl"
-                c="red.7"
-                style={{ letterSpacing: "-0.5px" }}>
-                digimarket
-              </Text>
-            </Group>
+            <Logo />
 
             {/* Search Bar */}
             <Group
+              onClick={openSearch}
               gap={0}
               style={{
                 border: `${rem(1)} solid #ddd`,
@@ -203,6 +365,7 @@ export default function Home() {
                 padding: "4px 4px 4px 20px",
                 flex: 1,
                 maxWidth: rem(600),
+                cursor: "pointer",
               }}
               visibleFrom="md">
               <Box style={{ flex: 1 }}>
@@ -219,7 +382,7 @@ export default function Home() {
               <Divider orientation="vertical" mx="md" h={20} />
               <Box style={{ flex: 1 }}>
                 <Text size="xs" fw={700} c="dimmed">
-                  Tambahkan Budget
+                  Budget
                 </Text>
               </Box>
               <ActionIcon color="red" radius="xl" size="lg">
@@ -227,7 +390,6 @@ export default function Home() {
               </ActionIcon>
             </Group>
 
-            {/* Right Actions */}
             <Group gap="lg">
               <Text
                 fw={600}
@@ -239,7 +401,10 @@ export default function Home() {
               <ActionIcon variant="transparent" color="dark">
                 <IconWorld size={20} />
               </ActionIcon>
+
+              {/* Profile Section */}
               <Group
+                onClick={openModal}
                 gap={8}
                 px={8}
                 py={4}
@@ -247,7 +412,9 @@ export default function Home() {
                   border: `${rem(1)} solid #ddd`,
                   borderRadius: rem(30),
                   cursor: "pointer",
-                }}>
+                  transition: "box-shadow 0.2s ease",
+                }}
+                className="hover:shadow-sm">
                 <IconMenu2 size={18} />
                 <IconUserCircle size={28} stroke={1.5} color="gray" />
               </Group>
@@ -257,44 +424,54 @@ export default function Home() {
       </Box>
 
       {/* Categories Nav */}
-      <Container size="xl" py="lg">
-        <Group justify="space-between" wrap="nowrap">
-          <ScrollArea style={{ flex: 1 }} type="never">
-            <Group wrap="nowrap" gap={30}>
-              {categories.map((cat) => (
-                <UnstyledButton
-                  key={cat.label}
-                  style={{
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: rem(8),
-                    opacity: cat.active ? 1 : 0.6,
-                    borderBottom: cat.active ? `${rem(2)} solid black` : "none",
-                    paddingBottom: rem(8),
-                  }}>
-                  <cat.icon size={20} />
-                  <Text size="xs" fw={600}>
-                    {cat.label}
-                  </Text>
-                </UnstyledButton>
-              ))}
-            </Group>
-          </ScrollArea>
-          <Button
-            variant="default"
-            radius="md"
-            leftSection={<IconAdjustmentsHorizontal size={18} />}
-            style={{ border: `${rem(1)} solid #ddd` }}>
-            Filter
-          </Button>
-        </Group>
-      </Container>
+      <Box
+        py="lg"
+        bg="white"
+        pos="sticky"
+        top={rem(72)}
+        style={{ borderBottom: `${rem(1)} solid #f1f3f5`, zIndex: 90 }}>
+        <Container size="xl">
+          <Group justify="space-between" wrap="nowrap">
+            <ScrollArea style={{ flex: 1 }} type="never">
+              <Group wrap="nowrap" gap={30}>
+                {categories.map((cat) => (
+                  <UnstyledButton
+                    key={cat.label}
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      gap: rem(8),
+                      opacity: cat.active ? 1 : 0.6,
+                      borderBottom: cat.active
+                        ? `${rem(2)} solid black`
+                        : "none",
+                      paddingBottom: rem(8),
+                    }}>
+                    <cat.icon size={20} />
+                    <Text size="xs" fw={600}>
+                      {cat.label}
+                    </Text>
+                  </UnstyledButton>
+                ))}
+              </Group>
+            </ScrollArea>
+            <Button
+              variant="default"
+              radius="md"
+              leftSection={<IconAdjustmentsHorizontal size={18} />}
+              style={{ border: `${rem(1)} solid #ddd` }}>
+              Filter
+            </Button>
+          </Group>
+        </Container>
+      </Box>
 
-      {/* Hero Section */}
-      <Container size="xl" mb={40}>
+      <Container size="xl" py="xl">
+        {/* Hero */}
         <Box
-          p={60}
+          p={{ base: 30, md: 60 }}
+          mb={40}
           style={{
             backgroundImage:
               "linear-gradient(rgba(24, 62, 54, 0.9), rgba(24, 62, 54, 0.9)), url('https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=1470&auto=format&fit=crop')",
@@ -303,8 +480,8 @@ export default function Home() {
             borderRadius: rem(24),
             color: "white",
           }}>
-          <Box className="h-75">
-            <Title order={1} fz={48} fw={800} mb="xs">
+          <Box style={{ maxWidth: rem(600) }}>
+            <Title order={1} fz={{ base: 32, md: 48 }} fw={800} mb="xs">
               Temukan Bakat Digital Terbaik.
             </Title>
             <Text fz="lg" mb={30} opacity={0.9}>
@@ -315,17 +492,21 @@ export default function Home() {
             </Button>
           </Box>
         </Box>
-      </Container>
 
-      {/* Product Grid */}
-      <Container size="xl" mb={80}>
+        {/* Products */}
         <SimpleGrid
           cols={{ base: 1, sm: 2, md: 3, lg: 5 }}
           spacing="xl"
-          verticalSpacing={40}>
+          verticalSpacing={40}
+          mb={80}>
           {products.map((product, index) => (
             <Box key={index} style={{ cursor: "pointer" }}>
-              <Card p={0} radius="lg" mb="sm" pos="relative">
+              <Card
+                p={0}
+                radius="lg"
+                mb="sm"
+                pos="relative"
+                style={{ overflow: "hidden" }}>
                 <Image
                   src={product.image}
                   height={200}
@@ -376,92 +557,76 @@ export default function Home() {
       <Box py={80} bg="white" style={{ borderTop: `${rem(1)} solid #eee` }}>
         <Container size="xl">
           <Grid gutter={50}>
-            <Grid.Col span={{ base: 12, md: 3 }}>
-              <Text fw={700} mb="xl">
-                Dukungan
-              </Text>
-              <Flex direction="column" gap="md">
-                <Text size="sm" c="dark">
-                  Pusat Bantuan
+            {[
+              {
+                title: "Dukungan",
+                links: [
+                  "Pusat Bantuan",
+                  "Anti-Diskriminasi",
+                  "Bantuan Disabilitas",
+                  "Opsi Pembatalan",
+                ],
+              },
+              {
+                title: "Hosting",
+                links: [
+                  "Buka Toko Digital",
+                  "DigiMarket Pro",
+                  "Sumber Daya Seller",
+                  "Forum Komunitas",
+                ],
+              },
+              {
+                title: "DigiMarket",
+                links: ["Newsroom", "Fitur Baru", "Karier", "Investor"],
+              },
+            ].map((section) => (
+              <Grid.Col key={section.title} span={{ base: 12, md: 3 }}>
+                <Text fw={700} mb="xl">
+                  {section.title}
                 </Text>
-                <Text size="sm" c="dark">
-                  Anti-Diskriminasi
-                </Text>
-                <Text size="sm" c="dark">
-                  Bantuan Disabilitas
-                </Text>
-                <Text size="sm" c="dark">
-                  Opsi Pembatalan
-                </Text>
-              </Flex>
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, md: 3 }}>
-              <Text fw={700} mb="xl">
-                Hosting
-              </Text>
-              <Flex direction="column" gap="md">
-                <Text size="sm" c="dark">
-                  Buka Toko Digital
-                </Text>
-                <Text size="sm" c="dark">
-                  DigiMarket Pro
-                </Text>
-                <Text size="sm" c="dark">
-                  Sumber Daya Seller
-                </Text>
-                <Text size="sm" c="dark">
-                  Forum Komunitas
-                </Text>
-              </Flex>
-            </Grid.Col>
-            <Grid.Col span={{ base: 12, md: 3 }}>
-              <Text fw={700} mb="xl">
-                DigiMarket
-              </Text>
-              <Flex direction="column" gap="md">
-                <Text size="sm" c="dark">
-                  Newsroom
-                </Text>
-                <Text size="sm" c="dark">
-                  Fitur Baru
-                </Text>
-                <Text size="sm" c="dark">
-                  Karier
-                </Text>
-                <Text size="sm" c="dark">
-                  Investor
-                </Text>
-              </Flex>
-            </Grid.Col>
+                <Stack gap="md">
+                  {section.links.map((link) => (
+                    <Text
+                      key={link}
+                      size="sm"
+                      c="dark"
+                      style={{ cursor: "pointer" }}
+                      className="hover:underline">
+                      {link}
+                    </Text>
+                  ))}
+                </Stack>
+              </Grid.Col>
+            ))}
             <Grid.Col span={{ base: 12, md: 3 }}>
               <Text fw={700} mb="xl">
                 Media Sosial
               </Text>
               <Group gap="xl">
-                <IconWorld size={24} />
-                <IconBrandTwitter size={24} />
-                <IconBrandInstagram size={24} />
-                <IconBrandYoutube size={24} />
+                <IconWorld size={24} style={{ cursor: "pointer" }} />
+                <IconBrandTwitter size={24} style={{ cursor: "pointer" }} />
+                <IconBrandInstagram size={24} style={{ cursor: "pointer" }} />
+                <IconBrandYoutube size={24} style={{ cursor: "pointer" }} />
               </Group>
             </Grid.Col>
           </Grid>
-
           <Divider my={40} />
-
           <Group justify="space-between">
             <Group gap="lg">
               <Text size="xs" c="dimmed">
                 © 2024 DigiMarket, Inc.
               </Text>
-              <Text size="xs" c="dimmed" style={{ cursor: "pointer" }}>
-                Privasi
-              </Text>
-              <Text size="xs" c="dimmed" style={{ cursor: "pointer" }}>
-                Ketentuan
-              </Text>
-              <Text size="xs" c="dimmed" style={{ cursor: "pointer" }}>
-                Peta Situs
-              </Text>
+              {["Privasi", "Ketentuan", "Peta Situs"].map((link) => (
+                <Text
+                  key={link}
+                  size="xs"
+                  c="dimmed"
+                  style={{ cursor: "pointer" }}
+                  className="hover:underline">
+                  {link}
+                </Text>
+              ))}
             </Group>
             <Group gap="xl">
               <Group gap={8} style={{ cursor: "pointer" }}>
